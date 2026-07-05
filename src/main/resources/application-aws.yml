@@ -1,0 +1,10 @@
+spring:
+  config:
+    activate:
+      on-profile: aws
+
+services:
+  auth:
+    base-url: ${AUTH_SERVICE_URL:http://arivoli-auth-service:8081}
+  user:
+    base-url: ${USER_SERVICE_URL:http://arivoli-user-service:8082}

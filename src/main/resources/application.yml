@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: arivoli-orchestration-service
+  profiles:
+    default: local
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+
+server:
+  port: 8500
+  servlet:
+    context-path: /app-api
+
+services:
+  auth:
+    base-url: http://localhost:8081
+  user:
+    base-url: http://localhost:8082
+
+maan:
+  security:
+    enabled: true
+    jwt:
+      issuer: arivoli-academy
+      secret: ${JWT_SECRET}
+    public-endpoints:
+      - /actuator/health
+      - /actuator/info
+      - /v1/setup-required
+      - /v1/setup-superadmin
+      - /v1/signup
+      - /v1/signin
+      - /v1/refresh
+      - /auth/login
+      - /auth/signup
+      - /auth/session
+      - /swagger-ui/**
+      - /v3/api-docs/**
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    root: INFO
+    com.arivoliacademy.orchestration: DEBUG

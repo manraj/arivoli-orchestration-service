@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: arivoli-orchestration-service-test
+
+server:
+  servlet:
+    context-path: /app-api
+
+services:
+  auth:
+    base-url: http://localhost:8081
+  user:
+    base-url: http://localhost:8082
+
+maan:
+  security:
+    enabled: true
+    jwt:
+      issuer: arivoli-academy
+      secret: test-secret-key-must-be-at-least-256-bits-long-for-hmac-sha256
+    public-endpoints:
+      - /actuator/health
+      - /v1/setup-required
+      - /v1/setup-superadmin
+      - /v1/signup
+      - /v1/signin
+      - /v1/refresh
+      - /auth/login
+      - /auth/signup
+      - /auth/session

@@ -1,0 +1,93 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.1'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.arivoliacademy'
+version = '0.1.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+ext {
+    set('springCloudVersion', '2024.0.0')
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
+
+dependencies {
+    implementation 'com.arivoliacademy:arivoli-maan-core:0.1.0'
+    implementation 'com.arivoliacademy:arivoli-maan-web:0.1.0'
+    implementation 'com.arivoliacademy:arivoli-maan-security:0.1.0'
+
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
+
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.4'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+    implementation 'org.mapstruct:mapstruct:1.6.3'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+    testRuntimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+    testRuntimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
+}
+
+springBoot {
+    mainClass = 'com.arivoliacademy.orchestration.OrchestrationServiceApplication'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+def machineLocalSecretsFile = System.getProperty('os.name').toLowerCase().contains('windows')
+        ? 'C:/ProgramData/Arivoli/orchestration-service.local.properties'
+        : '/usr/local/arivoli/orchestration-service.local.properties'
+
+bootRun {
+    def loadEnvFile = { File envFile ->
+        if (!envFile.exists()) {
+            return
+        }
+        envFile.eachLine { line ->
+            def trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith('#')) {
+                return
+            }
+            def separatorIndex = trimmed.indexOf('=')
+            if (separatorIndex > 0) {
+                def key = trimmed.substring(0, separatorIndex).trim()
+                def value = trimmed.substring(separatorIndex + 1).trim()
+                if (System.getenv(key) == null) {
+                    environment key, value
+                }
+            }
+        }
+    }
+
+    environment 'SPRING_PROFILES_ACTIVE', System.getenv('SPRING_PROFILES_ACTIVE') ?: 'local'
+    if (!System.getenv('ARIVOLI_SECRETS_FILE')) {
+        environment 'ARIVOLI_SECRETS_FILE', machineLocalSecretsFile
+    }
+    loadEnvFile(file('env/env.local.dev'))
+}
