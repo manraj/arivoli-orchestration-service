@@ -48,8 +48,8 @@ Internet / integration clients
 | Service | Port | Context path | Responsibility |
 |---------|------|--------------|----------------|
 | **arivoli-orchestration-service** | 8500 | `/app-api` | Public-facing API composition (internet) |
-| **arivoli-auth-service** | 8081 | `/api/auth` | Identity, tokens, superadmin setup (private) |
-| **arivoli-user-service** | 8082 | `/api/user` | User profile, contact, preferences (private) |
+| **arivoli-auth-service** | 8082 | `/api/auth` | Identity, tokens, superadmin setup (private) |
+| **arivoli-user-service** | 8083 | `/api/user` | User profile, contact, preferences (private) |
 
 Downstream paths used by Feign clients:
 
@@ -90,8 +90,8 @@ Base URL (local): `http://localhost:8500/app-api/v1`
 ### Prerequisites
 
 - Java 21
-- Running **arivoli-auth-service** on port 8081
-- Running **arivoli-user-service** on port 8082
+- Running **arivoli-auth-service** on port 8082
+- Running **arivoli-user-service** on port 8083
 - Same `JWT_SECRET` across all three services
 
 ### Configure secrets
@@ -172,16 +172,20 @@ curl http://localhost:8500/app-api/v1/dashboard \
 ## Frontend usage flow
 
 1. **App launch:** Call `GET /setup-required`. If `setupRequired=true`, show superadmin setup screen.
-2. **Registration:** Call `POST /signup` or `POST /signin`.
-3. **Onboarding:** If response has `onboardingRequired=true`, guide user through:
-   - `POST /onboarding/profile`
-   - `PUT /onboarding/contact`
-   - `PUT /onboarding/preferences`
-4. **Authenticated session:** Store `accessToken` and `refreshToken` from auth responses.
-5. **Home/dashboard:** Call `GET /dashboard` with Bearer token.
-6. **Profile page:** Call `GET /me`.
-7. **Token refresh:** Call `POST /refresh` before access token expiry.
-8. **Logout:** Call `POST /logout` with refresh token.
+2. **Registration / login:** Prefer `POST /auth/signup` or `POST /auth/login` (HttpOnly session cookies).
+3. **Onboarding:** If response has `onboardingRequired=true`, guide user through profile/contact/preferences endpoints.
+4. **Authenticated session:** Rely on session cookies; call `GET /auth/session` to verify / slide idle timeout.
+5. **Home/dashboard:** Call `GET /dashboard` (cookies or Bearer).
+6. **Logout:** Call `POST /auth/logout`.
+
+### Session idle timeout
+
+| Profile | Default idle | Cookie Secure |
+|---------|--------------|---------------|
+| `local` / `docker` | `2m` | `false` |
+| `gcp` / `aws` / `azure` | `1h` | `true` |
+
+Override with `APP_SESSION_IDLE_TIMEOUT` (e.g. `1h`). See `env/env.production.example`.
 
 ## Future roadmap
 
@@ -199,8 +203,33 @@ curl http://localhost:8500/app-api/v1/dashboard \
 
 ## Docker
 
-From repository root:
+Build from this service repository root (Maan libs resolve from Maven Central):
 
 ```bash
-docker build -f api-services/arivoli-orchestration-service/Dockerfile .
+docker build -t arivoli-orchestration-service .
+cp env/env.docker.example env/env.docker.dev
+docker run --rm --env-file env/env.docker.dev -p 8500:8500 arivoli-orchestration-service
 ```
+
+### Full local stack (auth + user + orchestration)
+
+Requires sibling checkouts of `arivoli-auth-service` and `arivoli-user-service`, plus MySQL on the host with `arivoli_auth_db` / `arivoli_user_db`:
+
+```bash
+cp env/env.docker.example env/env.docker.dev
+cp ../arivoli-auth-service/env/env.docker.example ../arivoli-auth-service/env/env.docker.dev
+cp ../arivoli-user-service/env/env.docker.example ../arivoli-user-service/env/env.docker.dev
+docker compose up --build
+```
+
+Compose wires Feign to `http://arivoli-auth-service:8082` and `http://arivoli-user-service:8083`.
+
+## Cloud Run (GCP)
+
+See **[deploy/GCP.md](deploy/GCP.md)**.
+
+- Port **8500**
+- No Cloud SQL attachment
+- Requires `AUTH_SERVICE_URL` and `USER_SERVICE_URL` (Cloud Run HTTPS origins of auth + user)
+- Session idle timeout **1h** in production
+- Public front door: map `https://arivoliacademy.com/app-api` → this service

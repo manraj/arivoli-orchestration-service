@@ -64,9 +64,8 @@ class AuthPublicControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.authenticated").value(true))
-                .andExpect(cookie().exists("ARIVOLI_ACCESS_TOKEN"))
-                .andExpect(cookie().httpOnly("ARIVOLI_ACCESS_TOKEN", true))
-                .andExpect(cookie().exists("ARIVOLI_REFRESH_TOKEN"));
+                .andExpect(cookie().exists("__session"))
+                .andExpect(cookie().httpOnly("__session", true));
     }
 
     @Test

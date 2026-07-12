@@ -2,6 +2,8 @@ package com.arivoliacademy.orchestration.application;
 
 import com.arivoliacademy.orchestration.config.SessionProperties;
 import com.arivoliacademy.orchestration.dto.response.AppAuthResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -11,42 +13,64 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Optional;
 
+/**
+ * Browser session cookies for the public auth facade.
+ * <p>
+ * Firebase Hosting (used for {@code arivoliacademy.com/app-api/**} → Cloud Run) strips every
+ * request cookie except {@code __session}. Access + refresh tokens are therefore stored together
+ * in that single cookie (Base64 JSON). Local/dev without Firebase works the same way.
+ */
 @Service
 @RequiredArgsConstructor
 public class SessionCookieService {
 
     public static final String BEARER_PREFIX = "Bearer ";
 
+    /** Legacy cookie names cleared so old production clients drop them. */
+    private static final String LEGACY_ACCESS_COOKIE = "ARIVOLI_ACCESS_TOKEN";
+    private static final String LEGACY_REFRESH_COOKIE = "ARIVOLI_REFRESH_TOKEN";
+
     private final SessionProperties sessionProperties;
+    private final ObjectMapper objectMapper;
 
     public void establishSession(HttpServletResponse response, AppAuthResponse authResponse) {
         if (authResponse == null) {
             return;
         }
-        writeAccessCookie(response, authResponse.getAccessToken());
-        writeRefreshCookie(response, authResponse.getRefreshToken());
+        writeSessionCookie(response, authResponse.getAccessToken(), authResponse.getRefreshToken());
+        clearLegacyCookies(response);
+        markPrivateCache(response);
     }
 
     public void clearSession(HttpServletResponse response) {
-        clearCookie(response, sessionProperties.getAccessCookieName());
-        clearCookie(response, sessionProperties.getRefreshCookieName());
+        clearCookie(response, sessionProperties.getCookieName());
+        clearLegacyCookies(response);
+        markPrivateCache(response);
     }
 
     public void touchSession(HttpServletRequest request, HttpServletResponse response) {
-        readAccessToken(request).ifPresent(token -> writeAccessCookie(response, token));
-        readRefreshToken(request).ifPresent(token -> writeRefreshCookie(response, token));
+        Optional<SessionPayload> payload = readSessionPayload(request);
+        if (payload.isEmpty()) {
+            return;
+        }
+        SessionPayload session = payload.get();
+        writeSessionCookie(response, session.accessToken(), session.refreshToken());
+        markPrivateCache(response);
     }
 
     public Optional<String> readAccessToken(HttpServletRequest request) {
-        return readCookie(request, sessionProperties.getAccessCookieName());
+        return readSessionPayload(request).map(SessionPayload::accessToken).filter(StringUtils::hasText);
     }
 
     public Optional<String> readRefreshToken(HttpServletRequest request) {
-        return readCookie(request, sessionProperties.getRefreshCookieName());
+        return readSessionPayload(request).map(SessionPayload::refreshToken).filter(StringUtils::hasText);
     }
 
     public Optional<String> resolveAuthorization(HttpServletRequest request) {
@@ -67,40 +91,66 @@ public class SessionCookieService {
         return BEARER_PREFIX + accessToken;
     }
 
-    private void writeAccessCookie(HttpServletResponse response, String accessToken) {
+    private void writeSessionCookie(HttpServletResponse response, String accessToken, String refreshToken) {
         if (!StringUtils.hasText(accessToken)) {
             return;
         }
+        String value;
+        try {
+            String json = objectMapper.writeValueAsString(new SessionPayload(
+                    accessToken,
+                    StringUtils.hasText(refreshToken) ? refreshToken : null
+            ));
+            // ResponseCookie rejects quotes; Base64 keeps the value RFC-compliant.
+            value = Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(json.getBytes(StandardCharsets.UTF_8));
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("Unable to serialize session cookie", ex);
+        }
         response.addHeader(HttpHeaders.SET_COOKIE, buildCookie(
-                sessionProperties.getAccessCookieName(),
-                accessToken,
+                sessionProperties.getCookieName(),
+                value,
                 Duration.ofSeconds(sessionProperties.getIdleTimeoutSeconds())
         ).toString());
     }
 
-    private void writeRefreshCookie(HttpServletResponse response, String refreshToken) {
-        if (!StringUtils.hasText(refreshToken)) {
-            return;
-        }
-        response.addHeader(HttpHeaders.SET_COOKIE, buildCookie(
-                sessionProperties.getRefreshCookieName(),
-                refreshToken,
-                Duration.ofSeconds(sessionProperties.getIdleTimeoutSeconds())
-        ).toString());
+    private void clearLegacyCookies(HttpServletResponse response) {
+        clearCookie(response, LEGACY_ACCESS_COOKIE);
+        clearCookie(response, LEGACY_REFRESH_COOKIE);
     }
 
     private void clearCookie(HttpServletResponse response, String name) {
         response.addHeader(HttpHeaders.SET_COOKIE, buildCookie(name, "", Duration.ZERO).toString());
     }
 
+    private void markPrivateCache(HttpServletResponse response) {
+        // Required when __session varies CDN cache keys on Firebase Hosting.
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private");
+    }
+
     private ResponseCookie buildCookie(String name, String value, Duration maxAge) {
-        ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(name, value)
+        return ResponseCookie.from(name, value)
                 .httpOnly(sessionProperties.isCookieHttpOnly())
                 .secure(sessionProperties.isCookieSecure())
                 .path(sessionProperties.getCookiePath())
                 .maxAge(maxAge)
-                .sameSite(sessionProperties.getCookieSameSite());
-        return builder.build();
+                .sameSite(sessionProperties.getCookieSameSite())
+                .build();
+    }
+
+    private Optional<SessionPayload> readSessionPayload(HttpServletRequest request) {
+        return readCookie(request, sessionProperties.getCookieName()).flatMap(raw -> {
+            try {
+                byte[] decoded = Base64.getUrlDecoder().decode(raw);
+                SessionPayload payload = objectMapper.readValue(decoded, SessionPayload.class);
+                if (payload == null || !StringUtils.hasText(payload.accessToken())) {
+                    return Optional.empty();
+                }
+                return Optional.of(payload);
+            } catch (IllegalArgumentException | IOException ex) {
+                return Optional.empty();
+            }
+        });
     }
 
     private Optional<String> readCookie(HttpServletRequest request, String name) {
@@ -113,5 +163,11 @@ public class SessionCookieService {
                 .map(Cookie::getValue)
                 .filter(StringUtils::hasText)
                 .findFirst();
+    }
+
+    /**
+     * Compact JSON shape kept short for cookie size limits (~4KB).
+     */
+    public record SessionPayload(String accessToken, String refreshToken) {
     }
 }

@@ -9,12 +9,15 @@ public class SessionProperties {
 
     /**
      * Idle timeout for browser session cookies. Activity extends the session.
+     * Local default is 2m via application-local.yml; production/cloud profiles use 1h.
      */
     private Duration idleTimeout = Duration.ofMinutes(2);
 
-    private String accessCookieName = "ARIVOLI_ACCESS_TOKEN";
-
-    private String refreshCookieName = "ARIVOLI_REFRESH_TOKEN";
+    /**
+     * Must be {@code __session} when the API is reached via Firebase Hosting rewrites —
+     * Hosting strips every other request cookie before Cloud Run.
+     */
+    private String cookieName = "__session";
 
     private String cookiePath = "/";
 
@@ -32,20 +35,12 @@ public class SessionProperties {
         this.idleTimeout = idleTimeout;
     }
 
-    public String getAccessCookieName() {
-        return accessCookieName;
+    public String getCookieName() {
+        return cookieName;
     }
 
-    public void setAccessCookieName(String accessCookieName) {
-        this.accessCookieName = accessCookieName;
-    }
-
-    public String getRefreshCookieName() {
-        return refreshCookieName;
-    }
-
-    public void setRefreshCookieName(String refreshCookieName) {
-        this.refreshCookieName = refreshCookieName;
+    public void setCookieName(String cookieName) {
+        this.cookieName = cookieName;
     }
 
     public String getCookiePath() {

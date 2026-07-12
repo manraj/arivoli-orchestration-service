@@ -6,17 +6,20 @@ spring:
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
 server:
-  port: 8500
+  port: ${PORT:8500}
   servlet:
     context-path: /app-api
+  shutdown: graceful
 
 services:
   auth:
-    base-url: http://localhost:8081
-  user:
     base-url: http://localhost:8082
+  user:
+    base-url: http://localhost:8083
 
 maan:
   security:
@@ -45,8 +48,8 @@ app:
   session:
     # Sliding idle timeout — renewed on each authenticated request while the user is active
     idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2m}
-    access-cookie-name: ARIVOLI_ACCESS_TOKEN
-    refresh-cookie-name: ARIVOLI_REFRESH_TOKEN
+    # Firebase Hosting only forwards __session to Cloud Run; other cookie names are stripped.
+    cookie-name: __session
     cookie-path: /
     cookie-secure: ${APP_SESSION_COOKIE_SECURE:false}
     cookie-same-site: ${APP_SESSION_COOKIE_SAME_SITE:Lax}
@@ -61,8 +64,13 @@ springdoc:
 management:
   endpoints:
     web:
+      base-path: /actuator
       exposure:
         include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
 
 logging:
   level:

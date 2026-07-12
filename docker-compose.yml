@@ -1,0 +1,50 @@
+# Local Docker stack for auth + user + orchestration.
+# Run from this directory (requires sibling checkouts of auth and user services):
+#   cp env/env.docker.example env/env.docker.dev
+#   cp ../arivoli-auth-service/env/env.docker.example ../arivoli-auth-service/env/env.docker.dev
+#   cp ../arivoli-user-service/env/env.docker.example ../arivoli-user-service/env/env.docker.dev
+#   # Edit DB_PASSWORD / JWT secrets to match your local MySQL
+#   docker compose up --build
+#
+# MySQL must be reachable at host.docker.internal:3306 with databases
+# arivoli_auth_db and arivoli_user_db (user academy_user).
+
+services:
+  arivoli-auth-service:
+    build:
+      context: ../arivoli-auth-service
+    image: arivoli-auth-service:local
+    container_name: arivoli-auth-service
+    env_file:
+      - ../arivoli-auth-service/env/env.docker.dev
+    ports:
+      - "8082:8082"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  arivoli-user-service:
+    build:
+      context: ../arivoli-user-service
+    image: arivoli-user-service:local
+    container_name: arivoli-user-service
+    env_file:
+      - ../arivoli-user-service/env/env.docker.dev
+    ports:
+      - "8083:8083"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  arivoli-orchestration-service:
+    build:
+      context: .
+    image: arivoli-orchestration-service:local
+    container_name: arivoli-orchestration-service
+    env_file:
+      - ./env/env.docker.dev
+    ports:
+      - "8500:8500"
+    depends_on:
+      - arivoli-auth-service
+      - arivoli-user-service
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
