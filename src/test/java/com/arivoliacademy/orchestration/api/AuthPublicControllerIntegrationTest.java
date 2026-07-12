@@ -19,6 +19,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -62,7 +63,10 @@ class AuthPublicControllerIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.authenticated").value(true));
+                .andExpect(jsonPath("$.data.authenticated").value(true))
+                .andExpect(cookie().exists("ARIVOLI_ACCESS_TOKEN"))
+                .andExpect(cookie().httpOnly("ARIVOLI_ACCESS_TOKEN", true))
+                .andExpect(cookie().exists("ARIVOLI_REFRESH_TOKEN"));
     }
 
     @Test

@@ -35,12 +35,22 @@ maan:
       - /auth/login
       - /auth/signup
       - /auth/session
+      - /auth/logout
       - /swagger-ui/**
       - /v3/api-docs/**
 
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
+  session:
+    # Sliding idle timeout — renewed on each authenticated request while the user is active
+    idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2m}
+    access-cookie-name: ARIVOLI_ACCESS_TOKEN
+    refresh-cookie-name: ARIVOLI_REFRESH_TOKEN
+    cookie-path: /
+    cookie-secure: ${APP_SESSION_COOKIE_SECURE:false}
+    cookie-same-site: ${APP_SESSION_COOKIE_SAME_SITE:Lax}
+    cookie-http-only: true
 
 springdoc:
   api-docs:

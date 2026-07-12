@@ -69,9 +69,10 @@ Base URL (local): `http://localhost:8500/app-api/v1`
 | POST | `/signup` | Register and optionally create profile |
 | POST | `/signin` | Sign in with combined auth + profile response |
 | POST | `/refresh` | Refresh access token |
-| POST | `/auth/login` | Login facade for browser clients |
-| POST | `/auth/signup` | Signup facade for browser clients |
-| GET | `/auth/session` | Session check for browser clients |
+| POST | `/auth/login` | Login facade — sets HttpOnly session cookies |
+| POST | `/auth/signup` | Signup facade — sets HttpOnly session cookies |
+| GET | `/auth/session` | Session check + sliding idle refresh |
+| POST | `/auth/logout` | Clears cookies and revokes refresh token |
 
 ### Protected (Bearer JWT required)
 

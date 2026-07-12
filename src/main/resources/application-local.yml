@@ -9,4 +9,8 @@ logging:
 
 app:
   cors:
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8080}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:3001,http://localhost:8080}
+  session:
+    idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2m}
+    cookie-secure: false
+    cookie-same-site: Lax

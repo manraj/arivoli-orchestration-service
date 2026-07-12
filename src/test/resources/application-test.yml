@@ -28,3 +28,10 @@ maan:
       - /auth/login
       - /auth/signup
       - /auth/session
+      - /auth/logout
+
+app:
+  session:
+    idle-timeout: 2m
+    cookie-secure: false
+    cookie-same-site: Lax
