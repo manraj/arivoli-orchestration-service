@@ -1,0 +1,32 @@
+# Shared PostgreSQL for local backend dev (auth, user, ecommerce).
+#
+# Host bootRun (recommended):
+#   docker compose -f docker-compose.postgres.yml up -d
+#   # Each service: SPRING_PROFILES_ACTIVE=local, DB_HOST=localhost, DB_PORT=5432
+#
+# Stop:
+#   docker compose -f docker-compose.postgres.yml down
+# Reset data:
+#   docker compose -f docker-compose.postgres.yml down -v
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: arivoli-postgres-local
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - arivoli_postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  arivoli_postgres_data:

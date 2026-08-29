@@ -8,11 +8,13 @@ services:
     base-url: ${AUTH_SERVICE_URL}
   user:
     base-url: ${USER_SERVICE_URL}
+  ecommerce:
+    base-url: ${ECOMMERCE_SERVICE_URL}
 
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://arivoliacademy.com}
   session:
-    idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:1h}
+    idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2h}
     cookie-secure: ${APP_SESSION_COOKIE_SECURE:true}
     cookie-same-site: ${APP_SESSION_COOKIE_SAME_SITE:Lax}

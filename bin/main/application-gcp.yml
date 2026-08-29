@@ -1,0 +1,34 @@
+spring:
+  config:
+    activate:
+      on-profile: gcp
+
+# Feign base URLs must be the Cloud Run service origin only (no context path).
+# Example: https://arivoli-auth-service-xxxxx-as.a.run.app
+# Clients append /api/auth/... and /api/user/... themselves.
+services:
+  auth:
+    base-url: ${AUTH_SERVICE_URL}
+  user:
+    base-url: ${USER_SERVICE_URL}
+  ecommerce:
+    base-url: ${ECOMMERCE_SERVICE_URL}
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://srirajasupermart.com,https://arivoliacademy.com}
+  session:
+    idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2h}
+    cookie-secure: ${APP_SESSION_COOKIE_SECURE:true}
+    cookie-same-site: ${APP_SESSION_COOKIE_SAME_SITE:Lax}
+
+springdoc:
+  swagger-ui:
+    enabled: true
+  api-docs:
+    enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.arivoliacademy.orchestration: INFO

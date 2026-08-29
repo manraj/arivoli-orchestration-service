@@ -20,6 +20,8 @@ services:
     base-url: http://localhost:8082
   user:
     base-url: http://localhost:8083
+  ecommerce:
+    base-url: http://localhost:8084
 
 maan:
   security:
@@ -39,6 +41,8 @@ maan:
       - /auth/signup
       - /auth/session
       - /auth/logout
+      - /ecommerce/v1/products
+      - /ecommerce/v1/products/**
       - /swagger-ui/**
       - /v3/api-docs/**
 
@@ -47,7 +51,7 @@ app:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
   session:
     # Sliding idle timeout — renewed on each authenticated request while the user is active
-    idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2m}
+    idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2h}
     # Firebase Hosting only forwards __session to Cloud Run; other cookie names are stripped.
     cookie-name: __session
     cookie-path: /

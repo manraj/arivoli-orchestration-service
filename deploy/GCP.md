@@ -24,30 +24,32 @@ Browser / Firebase
 https://arivoliacademy.com/app-api   →  arivoli-orchestrator-service  (:8500)
                                               │
                     AUTH_SERVICE_URL ─────────┼──► https://arivoli-auth-service-….run.app  (:8082)
-                    USER_SERVICE_URL ─────────┴──► https://arivoli-user-service-….run.app  (:8083)
+                    USER_SERVICE_URL ─────────┼──► https://arivoli-user-service-….run.app  (:8083)
+                    ECOMMERCE_SERVICE_URL ────┴──► https://arivoli-ecommerce-service-….run.app  (:8084)
 ```
 
-Set in `env/env.gcp.<stage>.yaml` **after** auth and user are deployed:
+Set in `env/env.gcp.<stage>.yaml` **after** auth, user, and ecommerce are deployed:
 
 ```yaml
 AUTH_SERVICE_URL: "https://arivoli-auth-service-xxxxx-as.a.run.app"
 USER_SERVICE_URL: "https://arivoli-user-service-yyyyy-as.a.run.app"
+ECOMMERCE_SERVICE_URL: "https://arivoli-ecommerce-service-zzzzz-as.a.run.app"
 ```
 
 Rules:
 
-- Use the Cloud Run **origin only** (scheme + host). Do **not** append `/api/auth` or `/api/user`.
+- Use the Cloud Run **origin only** (scheme + host). Do **not** append `/api/auth`, `/api/user`, or `/api/ecommerce`.
 - Feign clients add those context paths themselves.
-- Keep container ports 8082 / 8083 / 8500 as today; Cloud Run maps external HTTPS → container `--port`.
+- Keep container ports 8082 / 8083 / 8084 / 8500 as today; Cloud Run maps external HTTPS → container `--port`.
 
-Recommended deploy order: **auth → user → orchestrator**.
+Recommended deploy order: **auth → user → ecommerce → orchestrator**.
 
 Cloud Run service id is **`arivoli-orchestrator-service`** (note: *orchestrator*, not *orchestration*).
 The git repo / image name may still use `arivoli-orchestration-service`.
 
 ## Prerequisites
 
-- Auth and user already deployed; copy their `status.url` values
+- Auth and user (and ecommerce) already deployed; copy their `status.url` values
 - Shared JWT secret `arivoli-jwt-secret` in Secret Manager
 - Artifact Registry: `arivoli-services`
 
@@ -69,6 +71,7 @@ Edit `env/env.gcp.prod.yaml` and replace the placeholder URLs with the real Clou
 ```bash
 gcloud run services describe arivoli-auth-service --project=arivoli-academy --region=asia-south1 --format='value(status.url)'
 gcloud run services describe arivoli-user-service --project=arivoli-academy --region=asia-south1 --format='value(status.url)'
+gcloud run services describe arivoli-ecommerce-service --project=arivoli-academy --region=asia-south1 --format='value(status.url)'
 ```
 
 ## 3. Deploy to Cloud Run
@@ -118,7 +121,7 @@ npm run deploy:hosting
 
 Session cookie `__session` is set for the browser site (`arivoliacademy.com`) with:
 
-- idle timeout **1h** (production)
+- idle timeout **2h** (production)
 - `Secure=true`, `HttpOnly=true`, `SameSite=Lax`
 - name **must** be `__session` because Firebase Hosting strips all other cookies before Cloud Run
 
@@ -130,6 +133,6 @@ Orchestration needs Secret Manager access for `JWT_SECRET` (same SA binding patt
 
 | Setting | Value |
 |---------|-------|
-| `APP_SESSION_IDLE_TIMEOUT` | `1h` |
+| `APP_SESSION_IDLE_TIMEOUT` | `2h` |
 | `APP_SESSION_COOKIE_SECURE` | `true` |
-| `APP_CORS_ALLOWED_ORIGINS` | `https://arivoliacademy.com` |
+| `APP_CORS_ALLOWED_ORIGINS` | `https://srirajasupermart.com,https://arivoliacademy.com` |

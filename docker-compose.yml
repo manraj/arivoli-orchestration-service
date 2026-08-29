@@ -1,13 +1,19 @@
-# Local Docker stack for auth + user + orchestration.
-# Run from this directory (requires sibling checkouts of auth and user services):
+# Local Docker stack: PostgreSQL + auth + user + orchestration.
+#
+# Host-native microservices + shared Postgres only:
+#   docker compose -f docker-compose.postgres.yml up -d
+#
+# Full container stack:
 #   cp env/env.docker.example env/env.docker.dev
 #   cp ../arivoli-auth-service/env/env.docker.example ../arivoli-auth-service/env/env.docker.dev
 #   cp ../arivoli-user-service/env/env.docker.example ../arivoli-user-service/env/env.docker.dev
-#   # Edit DB_PASSWORD / JWT secrets to match your local MySQL
 #   docker compose up --build
 #
-# MySQL must be reachable at host.docker.internal:3306 with databases
-# arivoli_auth_db and arivoli_user_db (user academy_user).
+# Databases (auto-created on first Postgres start):
+#   arivoli_auth_db, arivoli_user_db, arivoli_ecommerce_db
+
+include:
+  - path: docker-compose.postgres.yml
 
 services:
   arivoli-auth-service:
@@ -17,10 +23,14 @@ services:
     container_name: arivoli-auth-service
     env_file:
       - ../arivoli-auth-service/env/env.docker.dev
+    environment:
+      DB_HOST: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
       - "8082:8082"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   arivoli-user-service:
     build:
@@ -29,10 +39,14 @@ services:
     container_name: arivoli-user-service
     env_file:
       - ../arivoli-user-service/env/env.docker.dev
+    environment:
+      DB_HOST: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
       - "8083:8083"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   arivoli-orchestration-service:
     build:
@@ -46,5 +60,3 @@ services:
     depends_on:
       - arivoli-auth-service
       - arivoli-user-service
-    extra_hosts:
-      - "host.docker.internal:host-gateway"

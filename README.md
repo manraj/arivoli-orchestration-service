@@ -1,219 +1,145 @@
 # arivoli-orchestration-service
 
-Frontend-facing orchestration layer for Arivoli applications. This service composes responses from backend microservices and exposes a single, frontend-friendly API.
+Frontend-facing orchestration layer (BFF) for Arivoli applications. Composes auth, user, and ecommerce microservices into a single client API.
+
+| | |
+|---|---|
+| **Port** | `8500` |
+| **Context path** | `/app-api` |
+| **Health** | `GET /app-api/actuator/health` |
+| **Swagger (local)** | `http://localhost:8500/app-api/swagger-ui.html` |
+| **Database** | None — stateless |
 
 ## Purpose
 
-The orchestration service sits between client applications (web, mobile) and domain microservices. It coordinates multi-step workflows such as signup, signin, onboarding, and dashboard loading without owning business data.
-
-## Why this service exists
-
-- **Single API for clients:** Frontends call one service instead of multiple backend APIs.
-- **Workflow composition:** Combines auth tokens and user profile data into unified responses.
-- **Resilience rules:** Applies product rules such as allowing signin when the user profile service is temporarily unavailable.
-- **Security boundary:** Validates JWT for protected routes and forwards credentials to downstream services.
-
-## What this service owns
-
-- Orchestration workflows (signup, signin, me, dashboard, onboarding, logout)
-- Frontend-oriented request/response DTOs
-- Service-to-service HTTP clients (OpenFeign)
-- Authorization header forwarding
-- Downstream error mapping to safe client messages
-
-## What this service does NOT own
-
-- Authentication data (users, passwords, tokens storage)
-- User profile, contact, address, or preference persistence
-- Role/permission definitions
-- Domain business logic for future modules
+- Single API for web/mobile clients (`/app-api/v1/...`)
+- Signup/signin workflows with combined auth + profile responses
+- HttpOnly session cookies (`/auth/login`, `/auth/signup`, `/auth/session`)
+- Proxy to ecommerce admin and storefront APIs
+- JWT validation and downstream Feign calls
 
 ## Architecture
 
 ```
-Internet / integration clients
-        │
+Browser / UI (:5173)
+        │  /app-api/*
         ▼
-  Orchestration (public)          Private network (Cloud Run)
-  /app-api/v1/...          ──►    /api/auth/v1/...
-  Port 8500                ──►    /api/user/v1/...
+  Orchestration (:8500)  ──►  Auth (:8082)     /api/auth/v1/...
+        │                ──►  User (:8083)     /api/user/v1/...
+        │                ──►  Ecommerce (:8084) /api/ecommerce/v1/...
+        ▼
+  PostgreSQL (:5432)  ← auth, user, ecommerce (not orchestration)
 ```
 
-- **Orchestration** is the only service exposed to the internet — used by the micro frontend shell, mobile apps, and third-party integrations.
-- **Auth, user, and future domain services** run on private networking. They are called internally by orchestration via Feign; direct public access can be restricted later in Cloud Run ingress settings.
-- The `/app-api` prefix is intentionally distinct from internal `/api/{service}` paths so public and private APIs are never confused at the gateway or load balancer.
+## Related services
 
-## Relation with other services
+| Service | Port | Context | Repo |
+|---------|------|---------|------|
+| **Orchestration** (this) | 8500 | `/app-api` | `arivoli-orchestration-service` |
+| Auth | 8082 | `/api/auth` | `arivoli-auth-service` |
+| User | 8083 | `/api/user` | `arivoli-user-service` |
+| Ecommerce | 8084 | `/api/ecommerce` | `arivoli-ecommerce-service` |
+| Sri Raja UI | 5173 | `/` | `sri-raja-super-mart-ui` |
 
-| Service | Port | Context path | Responsibility |
-|---------|------|--------------|----------------|
-| **arivoli-orchestration-service** | 8500 | `/app-api` | Public-facing API composition (internet) |
-| **arivoli-auth-service** | 8082 | `/api/auth` | Identity, tokens, superadmin setup (private) |
-| **arivoli-user-service** | 8083 | `/api/user` | User profile, contact, preferences (private) |
+Feign base URLs are **origins only** (no context path): e.g. `http://localhost:8082`, not `…/api/auth`.
 
-Downstream paths used by Feign clients:
+---
 
-- Auth: `{services.auth.base-url}/api/auth/v1/...`
-- User: `{services.user.base-url}/api/user/v1/users/...`
-
-## API list
-
-Base URL (local): `http://localhost:8500/app-api/v1`
-
-### Public
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/setup-required` | Check if first superadmin setup is required |
-| POST | `/setup-superadmin` | Create first superadmin |
-| POST | `/signup` | Register and optionally create profile |
-| POST | `/signin` | Sign in with combined auth + profile response |
-| POST | `/refresh` | Refresh access token |
-| POST | `/auth/login` | Login facade — sets HttpOnly session cookies |
-| POST | `/auth/signup` | Signup facade — sets HttpOnly session cookies |
-| GET | `/auth/session` | Session check + sliding idle refresh |
-| POST | `/auth/logout` | Clears cookies and revokes refresh token |
-
-### Protected (Bearer JWT required)
-
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/logout` | Logout and invalidate refresh token |
-| GET | `/me` | Combined auth identity + user profile |
-| GET | `/dashboard` | Dashboard summary for home screen |
-| POST | `/onboarding/profile` | Create user profile during onboarding |
-| PUT | `/onboarding/contact` | Update contact during onboarding |
-| PUT | `/onboarding/preferences` | Update preferences during onboarding |
-
-## Local setup
+## Local development
 
 ### Prerequisites
 
 - Java 21
-- Running **arivoli-auth-service** on port 8082
-- Running **arivoli-user-service** on port 8083
-- Same `JWT_SECRET` across all three services
+- Sibling repos: auth, user, ecommerce (for full stack)
+- Docker (recommended for PostgreSQL)
+- **Same JWT secret** in auth (`AUTH_JWT_SECRET`), user/ecommerce/orchestration (`JWT_SECRET`)
 
-### Configure secrets
+### Quick reference — startup order (host bootRun)
+
+| # | Component | Port | Command / location |
+|---|-----------|------|-------------------|
+| 1 | **PostgreSQL** | 5432 | `docker compose -f docker-compose.postgres.yml up -d` (this repo) |
+| 2 | Auth | 8082 | `./gradlew bootRun` in `arivoli-auth-service` |
+| 3 | User | 8083 | `./gradlew bootRun` in `arivoli-user-service` |
+| 4 | Ecommerce | 8084 | `./gradlew bootRun` in `arivoli-ecommerce-service` |
+| 5 | **Orchestration** | 8500 | `./gradlew bootRun` (this repo) |
+| 6 | UI (optional) | 5173 | `npm run dev` in `sri-raja-super-mart-ui` |
+
+Auth and user default to **`h2`** unless `env/env.local.dev` sets `SPRING_PROFILES_ACTIVE=local`. Ecommerce defaults to **`local`** (PostgreSQL).
+
+### Step 1 — Shared PostgreSQL (optional but recommended)
+
+Creates `arivoli_auth_db`, `arivoli_user_db`, `arivoli_ecommerce_db`:
+
+```bash
+docker compose -f docker-compose.postgres.yml up -d
+```
+
+Default credentials: `postgres` / `postgres` on `localhost:5432`.  
+Override: copy `env/env.postgres.example` → `.env` in this directory.
+
+Stop: `docker compose -f docker-compose.postgres.yml down`  
+Reset data: `docker compose -f docker-compose.postgres.yml down -v`
+
+In each backend `env/env.local.dev`:
+
+```properties
+SPRING_PROFILES_ACTIVE=local
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+```
+
+### Step 2 — Configure orchestration
 
 ```bash
 cp env/env.local.example env/env.local.dev
 ```
 
-Edit `env/env.local.dev` and set a strong `JWT_SECRET` (at least 32 characters).
+Edit `env/env.local.dev`:
 
-### Run
+```properties
+SPRING_PROFILES_ACTIVE=local
+JWT_SECRET=<same-as-auth-AUTH_JWT_SECRET>
+AUTH_SERVICE_URL=http://localhost:8082
+USER_SERVICE_URL=http://localhost:8083
+ECOMMERCE_SERVICE_URL=http://localhost:8084
+APP_CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3001,http://localhost:8080
+```
+
+### Step 3 — Run orchestration
 
 ```bash
 ./gradlew bootRun
 ```
 
-Service starts at: `http://localhost:8500/app-api`
-
-Health check: `http://localhost:8500/app-api/actuator/health`
-
-Swagger UI: `http://localhost:8500/app-api/swagger-ui.html`
-
-## Environment variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `JWT_SECRET` | Shared HMAC secret for JWT validation | required |
-| `SPRING_PROFILES_ACTIVE` | Active profile (`local`, `docker`, `gcp`, etc.) | `local` |
-| `AUTH_SERVICE_URL` | Auth service base URL (cloud profiles) | docker service name |
-| `USER_SERVICE_URL` | User service base URL (cloud profiles) | docker service name |
-
-## Sample curl commands
-
-### Check setup required
+Verify:
 
 ```bash
+curl http://localhost:8500/app-api/actuator/health
 curl http://localhost:8500/app-api/v1/setup-required
 ```
 
-### Sign up
+### UI integration
 
-```bash
-curl -X POST http://localhost:8500/app-api/v1/signup \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "demo",
-    "email": "demo@example.com",
-    "password": "password123",
-    "displayName": "Demo User"
-  }'
-```
+In `sri-raja-super-mart-ui`, Vite proxies `/app-api` → `http://localhost:8500`. Run `npm run dev` and open `http://localhost:5173`.
 
-### Sign in
+Session cookies (local): idle **2h**, `Secure=false`, name `__session`.
 
-```bash
-curl -X POST http://localhost:8500/app-api/v1/signin \
-  -H "Content-Type: application/json" \
-  -d '{
-    "usernameOrEmail": "demo@example.com",
-    "password": "password123"
-  }'
-```
-
-### Get current user (protected)
-
-```bash
-curl http://localhost:8500/app-api/v1/me \
-  -H "Authorization: Bearer <access-token>"
-```
-
-### Dashboard (protected)
-
-```bash
-curl http://localhost:8500/app-api/v1/dashboard \
-  -H "Authorization: Bearer <access-token>"
-```
-
-## Frontend usage flow
-
-1. **App launch:** Call `GET /setup-required`. If `setupRequired=true`, show superadmin setup screen.
-2. **Registration / login:** Prefer `POST /auth/signup` or `POST /auth/login` (HttpOnly session cookies).
-3. **Onboarding:** If response has `onboardingRequired=true`, guide user through profile/contact/preferences endpoints.
-4. **Authenticated session:** Rely on session cookies; call `GET /auth/session` to verify / slide idle timeout.
-5. **Home/dashboard:** Call `GET /dashboard` (cookies or Bearer).
-6. **Logout:** Call `POST /auth/logout`.
-
-### Session idle timeout
-
-| Profile | Default idle | Cookie Secure |
-|---------|--------------|---------------|
-| `local` / `docker` | `2m` | `false` |
-| `gcp` / `aws` / `azure` | `1h` | `true` |
-
-Override with `APP_SESSION_IDLE_TIMEOUT` (e.g. `1h`). See `env/env.production.example`.
-
-## Future roadmap
-
-- Compose additional domain services (courses, billing, notifications)
-- Add BFF caching for read-heavy dashboard endpoints
-- Circuit breakers and retries for downstream resilience
-- Aggregated OpenAPI spec for frontend code generation
-- Rate limiting and request shaping at the edge
-
-## Build and test
-
-```bash
-./gradlew clean build
-```
+---
 
 ## Docker
 
-Build from this service repository root (Maan libs resolve from Maven Central):
+### Postgres only (backends on host)
 
 ```bash
-docker build -t arivoli-orchestration-service .
-cp env/env.docker.example env/env.docker.dev
-docker run --rm --env-file env/env.docker.dev -p 8500:8500 arivoli-orchestration-service
+docker compose -f docker-compose.postgres.yml up -d
 ```
 
-### Full local stack (auth + user + orchestration)
+### Full container stack
 
-Requires sibling checkouts of `arivoli-auth-service` and `arivoli-user-service`, plus MySQL on the host with `arivoli_auth_db` / `arivoli_user_db`:
+PostgreSQL + auth + user + orchestration:
 
 ```bash
 cp env/env.docker.example env/env.docker.dev
@@ -222,14 +148,153 @@ cp ../arivoli-user-service/env/env.docker.example ../arivoli-user-service/env/en
 docker compose up --build
 ```
 
-Compose wires Feign to `http://arivoli-auth-service:8082` and `http://arivoli-user-service:8083`.
+Ecommerce is **not** in Compose yet — run it on the host or add to compose separately. Set `ECOMMERCE_SERVICE_URL=http://host.docker.internal:8084` if orchestration runs in Docker and ecommerce on host.
 
-## Cloud Run (GCP)
+### Single orchestration container
 
-See **[deploy/GCP.md](deploy/GCP.md)**.
+```bash
+docker build -t arivoli-orchestration-service .
+cp env/env.docker.example env/env.docker.dev
+docker run --rm --env-file env/env.docker.dev -p 8500:8500 arivoli-orchestration-service
+```
 
-- Port **8500**
-- No Cloud SQL attachment
-- Requires `AUTH_SERVICE_URL` and `USER_SERVICE_URL` (Cloud Run HTTPS origins of auth + user)
-- Session idle timeout **1h** in production
-- Public front door: map `https://arivoliacademy.com/app-api` → this service
+---
+
+## Environment variables
+
+| Variable | Description | Local example |
+|----------|-------------|---------------|
+| `SPRING_PROFILES_ACTIVE` | Profile | `local` |
+| `PORT` | Server port | `8500` |
+| `JWT_SECRET` | Shared HMAC secret | must match auth |
+| `AUTH_SERVICE_URL` | Auth origin (no path) | `http://localhost:8082` |
+| `USER_SERVICE_URL` | User origin | `http://localhost:8083` |
+| `ECOMMERCE_SERVICE_URL` | Ecommerce origin | `http://localhost:8084` |
+| `APP_CORS_ALLOWED_ORIGINS` | CORS | `http://localhost:5173,...` |
+| `APP_SESSION_IDLE_TIMEOUT` | Session idle | `2h` |
+| `APP_SESSION_COOKIE_SECURE` | Cookie Secure flag | `false` (local), `true` (prod) |
+
+Templates: `env/env.local.example`, `env/env.docker.example`, `env/env.gcp.example`, `env/env.production.example`
+
+---
+
+## API overview
+
+Base URL (local): `http://localhost:8500/app-api/v1`
+
+| Method | Path | Access |
+|--------|------|--------|
+| GET | `/setup-required` | Public |
+| POST | `/setup-superadmin` | Public |
+| POST | `/signup`, `/signin`, `/refresh` | Public |
+| POST | `/auth/login`, `/auth/signup` | Public (session cookies) |
+| GET | `/auth/session` | Public (cookie session) |
+| POST | `/auth/logout` | Public |
+| GET | `/me`, `/dashboard` | Protected |
+| POST/PUT | `/onboarding/*` | Protected |
+| * | `/admin/ecommerce/v1/*` | Protected (admin JWT) |
+| GET | `/ecommerce/v1/products` | Public storefront |
+
+See service READMEs for downstream paths.
+
+---
+
+## Build & test
+
+```bash
+./gradlew clean build
+```
+
+---
+
+## Deployment
+
+### Recommended cloud deploy order
+
+Deploy domain services first, then wire URLs into orchestration:
+
+| Order | Service | Cloud Run name (typical) | Port |
+|-------|---------|--------------------------|------|
+| 1 | Auth | `arivoli-auth-service` | 8082 |
+| 2 | User | `arivoli-user-service` | 8083 |
+| 3 | Ecommerce | `arivoli-ecommerce-service` | 8084 |
+| 4 | **Orchestration** | `arivoli-orchestrator-service` | 8500 |
+
+After each deploy, capture `status.url` and update the next service's env file.
+
+### GCP Cloud Run (summary)
+
+Full runbook: **[deploy/GCP.md](deploy/GCP.md)**
+
+| Item | Value |
+|------|-------|
+| Port | `8500` |
+| Profile | `gcp` |
+| Database | **None** — no Cloud SQL on orchestration |
+| Image | `…/arivoli-services/arivoli-orchestration-service` |
+| Secrets | `JWT_SECRET=arivoli-jwt-secret:latest` |
+| Service name | `arivoli-orchestrator-service` (note spelling) |
+
+**Env file** (`env/env.gcp.prod.yaml`):
+
+```yaml
+SPRING_PROFILES_ACTIVE: gcp
+APP_ENV: prod
+AUTH_SERVICE_URL: https://arivoli-auth-service-xxxxx-as.a.run.app
+USER_SERVICE_URL: https://arivoli-user-service-yyyyy-as.a.run.app
+ECOMMERCE_SERVICE_URL: https://arivoli-ecommerce-service-zzzzz-as.a.run.app
+APP_CORS_ALLOWED_ORIGINS: https://arivoliacademy.com,https://srirajasupermart.com
+APP_SESSION_IDLE_TIMEOUT: 2h
+APP_SESSION_COOKIE_SECURE: true
+```
+
+**Quick deploy:**
+
+```bash
+docker build -t asia-south1-docker.pkg.dev/arivoli-academy/arivoli-services/arivoli-orchestration-service:latest .
+docker push asia-south1-docker.pkg.dev/arivoli-academy/arivoli-services/arivoli-orchestration-service:latest
+
+gcloud run deploy arivoli-orchestrator-service \
+  --project=arivoli-academy \
+  --region=asia-south1 \
+  --image=asia-south1-docker.pkg.dev/arivoli-academy/arivoli-services/arivoli-orchestration-service:latest \
+  --env-vars-file=env/env.gcp.prod.yaml \
+  --set-secrets=JWT_SECRET=arivoli-jwt-secret:latest \
+  --allow-unauthenticated \
+  --port=8500
+```
+
+### Front door (production)
+
+- Firebase Hosting rewrites `/app-api/**` → Cloud Run orchestrator
+- Session cookie **must** be named `__session` (Firebase strips other cookies)
+- Production idle timeout: **1h**, `Secure=true`
+
+Per-service deploy details:
+
+- [Auth deploy/GCP.md](../arivoli-auth-service/deploy/GCP.md)
+- [User deploy/GCP.md](../arivoli-user-service/deploy/GCP.md)
+- [Ecommerce deploy/GCP.md](../arivoli-ecommerce-service/deploy/GCP.md)
+
+---
+
+## Sample curl
+
+```bash
+# Setup check
+curl http://localhost:8500/app-api/v1/setup-required
+
+# Sign in
+curl -X POST http://localhost:8500/app-api/v1/signin \
+  -H "Content-Type: application/json" \
+  -d '{"usernameOrEmail":"admin@example.com","password":"your-password"}'
+
+# Storefront products (via orchestration)
+curl http://localhost:8500/app-api/ecommerce/v1/products
+```
+
+---
+
+## License
+
+Apache License 2.0

@@ -1,6 +1,7 @@
 package com.arivoliacademy.orchestration.config;
 
 import com.arivoliacademy.orchestration.client.decoder.OrchestrationFeignErrorDecoder;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import feign.RequestInterceptor;
 import feign.codec.ErrorDecoder;
 import org.springframework.context.annotation.Bean;
@@ -27,7 +28,7 @@ public class FeignClientConfiguration {
     }
 
     @Bean
-    public ErrorDecoder orchestrationFeignErrorDecoder() {
-        return new OrchestrationFeignErrorDecoder();
+    public ErrorDecoder orchestrationFeignErrorDecoder(ObjectMapper objectMapper) {
+        return new OrchestrationFeignErrorDecoder(objectMapper);
     }
 }

@@ -9,9 +9,9 @@ public class SessionProperties {
 
     /**
      * Idle timeout for browser session cookies. Activity extends the session.
-     * Local default is 2m via application-local.yml; production/cloud profiles use 1h.
+     * Local default is 2h via application-local.yml; overridable per profile.
      */
-    private Duration idleTimeout = Duration.ofMinutes(2);
+    private Duration idleTimeout = Duration.ofHours(2);
 
     /**
      * Must be {@code __session} when the API is reached via Firebase Hosting rewrites —
