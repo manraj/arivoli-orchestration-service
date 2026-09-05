@@ -43,12 +43,16 @@ maan:
       - /auth/logout
       - /ecommerce/v1/products
       - /ecommerce/v1/products/**
+      - /admin/ecommerce/v1/**
       - /swagger-ui/**
       - /v3/api-docs/**
 
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
+  debug:
+    # Set APP_DEBUG_DOWNSTREAM=true while troubleshooting auth/downstream failures.
+    downstream: ${APP_DEBUG_DOWNSTREAM:false}
   session:
     # Sliding idle timeout — renewed on each authenticated request while the user is active
     idle-timeout: ${APP_SESSION_IDLE_TIMEOUT:2h}
@@ -80,3 +84,6 @@ logging:
   level:
     root: INFO
     com.arivoliacademy.orchestration: DEBUG
+    # Enable with APP_DEBUG_DOWNSTREAM=true:
+    # com.arivoliacademy.orchestration.application.AuthorizationSupport: DEBUG
+    # com.arivoliacademy.orchestration.application.EcommerceClientSupport: DEBUG

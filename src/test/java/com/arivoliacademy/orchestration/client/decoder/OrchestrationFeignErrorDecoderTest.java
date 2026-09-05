@@ -42,7 +42,8 @@ class OrchestrationFeignErrorDecoderTest {
         Exception exception = decoder.decode("EcommerceServiceClient#createProduct", response(400, body));
 
         assertThat(exception).isInstanceOf(BadRequestException.class);
-        assertThat(exception.getMessage()).isEqualTo("Description is required.");
+        assertThat(exception.getMessage())
+                .isEqualTo("Ecommerce service rejected createProduct: Description is required.");
     }
 
     @Test
@@ -59,7 +60,7 @@ class OrchestrationFeignErrorDecoderTest {
         Exception exception = decoder.decode("EcommerceServiceClient#createProduct", response(400, body));
 
         assertThat(exception).isInstanceOf(BadRequestException.class);
-        assertThat(exception.getMessage()).isEqualTo("name: must not be blank");
+        assertThat(exception.getMessage()).isEqualTo("Ecommerce service rejected createProduct: name: must not be blank");
     }
 
     @Test
@@ -74,7 +75,7 @@ class OrchestrationFeignErrorDecoderTest {
         Exception exception = decoder.decode("EcommerceServiceClient#createProduct", response(409, body));
 
         assertThat(exception).isInstanceOf(ConflictException.class);
-        assertThat(exception.getMessage()).isEqualTo("Slug is already in use.");
+        assertThat(exception.getMessage()).isEqualTo("Ecommerce service rejected createProduct: Slug is already in use.");
     }
 
     @Test
@@ -82,7 +83,25 @@ class OrchestrationFeignErrorDecoderTest {
         Exception exception = decoder.decode("EcommerceServiceClient#createProduct", response(400, null));
 
         assertThat(exception).isInstanceOf(BadRequestException.class);
-        assertThat(exception.getMessage()).isEqualTo("Request could not be processed.");
+        assertThat(exception.getMessage())
+                .isEqualTo("Ecommerce service rejected createProduct: Request could not be processed.");
+    }
+
+    @Test
+    void decodeForbiddenIncludesEcommercePermissionHint() throws Exception {
+        ErrorResponse body = ErrorResponse.of(
+                403,
+                "Forbidden",
+                "Access Denied",
+                "MAAN-SEC-403"
+        );
+
+        Exception exception = decoder.decode("EcommerceServiceClient#listAdminProducts", response(403, body));
+
+        assertThat(exception).isInstanceOf(com.arivoliacademy.maan.core.exception.ForbiddenException.class);
+        assertThat(exception.getMessage())
+                .contains("Ecommerce service rejected listAdminProducts")
+                .contains("ECOMMERCE_PRODUCT_ADMIN_VIEW");
     }
 
     @Test
