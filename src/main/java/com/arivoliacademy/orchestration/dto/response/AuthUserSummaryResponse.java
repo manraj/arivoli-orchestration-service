@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.Set;
+
 @Getter
 @Setter
 @Builder
@@ -17,4 +19,12 @@ public class AuthUserSummaryResponse {
     private String username;
     private String email;
     private String displayName;
+    private Set<String> roles;
+    private Set<String> permissions;
+    private String tenantId;
+    private String organizationId;
+    private Set<String> organizationIds;
+    private String organizationUnitId;
+    private Set<String> organizationUnitIds;
+    private String scopeLevel;
 }

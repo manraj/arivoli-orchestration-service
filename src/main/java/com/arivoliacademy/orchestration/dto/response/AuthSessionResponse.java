@@ -15,6 +15,7 @@ public class AuthSessionResponse {
 
     private boolean authenticated;
     private AuthUserSummaryResponse user;
+    private AppAccessScopeResponse scope;
     private boolean onboardingRequired;
 
     public static AuthSessionResponse unauthenticated() {

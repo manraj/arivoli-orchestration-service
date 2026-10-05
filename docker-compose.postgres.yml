@@ -1,4 +1,4 @@
-# Shared PostgreSQL for local backend dev (auth, user, ecommerce).
+# Shared PostgreSQL for local backend dev (auth, user, ecommerce, organization).
 #
 # Host bootRun (recommended):
 #   docker compose -f docker-compose.postgres.yml up -d

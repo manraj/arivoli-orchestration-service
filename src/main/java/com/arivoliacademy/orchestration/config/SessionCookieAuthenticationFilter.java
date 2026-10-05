@@ -48,6 +48,7 @@ public class SessionCookieAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(effectiveRequest, response);
 
         if (response.getStatus() < 400
+                && !sessionCookieService.isSessionCookieWritten(response)
                 && sessionCookieService.readAccessToken(request).isPresent()) {
             sessionCookieService.touchSession(request, response);
         }

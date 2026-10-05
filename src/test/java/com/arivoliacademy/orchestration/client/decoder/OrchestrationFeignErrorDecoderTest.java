@@ -88,12 +88,12 @@ class OrchestrationFeignErrorDecoderTest {
     }
 
     @Test
-    void decodeForbiddenIncludesEcommercePermissionHint() throws Exception {
+    void decodeForbiddenAddsReloginHintOnlyForPermissionDenials() throws Exception {
         ErrorResponse body = ErrorResponse.of(
                 403,
                 "Forbidden",
-                "Access Denied",
-                "MAAN-SEC-403"
+                "Required permission is missing for this operation.",
+                "MAAN-403"
         );
 
         Exception exception = decoder.decode("EcommerceServiceClient#listAdminProducts", response(403, body));
@@ -101,7 +101,17 @@ class OrchestrationFeignErrorDecoderTest {
         assertThat(exception).isInstanceOf(com.arivoliacademy.maan.core.exception.ForbiddenException.class);
         assertThat(exception.getMessage())
                 .contains("Ecommerce service rejected listAdminProducts")
-                .contains("ECOMMERCE_PRODUCT_ADMIN_VIEW");
+                .contains("Sign out and sign in again");
+    }
+
+    @Test
+    void decodeForbiddenKeepsScopeDenialMessageUnchanged() throws Exception {
+        ErrorResponse body = ErrorResponse.of(403, "Forbidden", "Organization scope denied", "MAAN-403");
+
+        Exception exception = decoder.decode("EcommerceServiceClient#getAdminProduct", response(403, body));
+
+        assertThat(exception.getMessage())
+                .isEqualTo("Ecommerce service rejected getAdminProduct: Organization scope denied");
     }
 
     @Test

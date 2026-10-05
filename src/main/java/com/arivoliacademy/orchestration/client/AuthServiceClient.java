@@ -5,6 +5,8 @@ import com.arivoliacademy.orchestration.client.dto.auth.AuthLogoutClientRequest;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthSetupSuperAdminClientRequest;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthSigninClientRequest;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthSignupClientRequest;
+import com.arivoliacademy.orchestration.client.dto.auth.AuthSwitchScopeClientRequest;
+import com.arivoliacademy.orchestration.client.dto.auth.AuthUserScopesClientResponse;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthTokenClientResponse;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthTokenRefreshClientRequest;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthenticatedUserClientResponse;
@@ -40,6 +42,15 @@ public interface AuthServiceClient {
 
     @GetMapping("/api/auth/v1/me")
     ApiResponse<AuthenticatedUserClientResponse> me(@RequestHeader("Authorization") String authorization);
+
+    @GetMapping("/api/auth/v1/me/scopes")
+    ApiResponse<AuthUserScopesClientResponse> myScopes(@RequestHeader("Authorization") String authorization);
+
+    @PostMapping("/api/auth/v1/me/scope")
+    ApiResponse<AuthTokenClientResponse> switchScope(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody AuthSwitchScopeClientRequest request
+    );
 
     @GetMapping("/api/auth/v1/setup-required")
     ApiResponse<SetupRequiredClientResponse> setupRequired();

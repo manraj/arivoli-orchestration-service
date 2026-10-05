@@ -22,6 +22,8 @@ services:
     base-url: http://localhost:8083
   ecommerce:
     base-url: http://localhost:8084
+  organization:
+    base-url: http://localhost:8085
 
 maan:
   security:
@@ -44,6 +46,7 @@ maan:
       - /ecommerce/v1/products
       - /ecommerce/v1/products/**
       - /admin/ecommerce/v1/**
+      - /organization/v1/**
       - /swagger-ui/**
       - /v3/api-docs/**
 

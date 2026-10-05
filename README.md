@@ -105,6 +105,7 @@ JWT_SECRET=<same-as-auth-AUTH_JWT_SECRET>
 AUTH_SERVICE_URL=http://localhost:8082
 USER_SERVICE_URL=http://localhost:8083
 ECOMMERCE_SERVICE_URL=http://localhost:8084
+ORGANIZATION_SERVICE_URL=http://localhost:8085
 APP_CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3001,http://localhost:8080
 ```
 
@@ -148,7 +149,7 @@ cp ../arivoli-user-service/env/env.docker.example ../arivoli-user-service/env/en
 docker compose up --build
 ```
 
-Ecommerce is **not** in Compose yet — run it on the host or add to compose separately. Set `ECOMMERCE_SERVICE_URL=http://host.docker.internal:8084` if orchestration runs in Docker and ecommerce on host.
+Ecommerce and organization are **not** in Compose yet — run them on the host or add to compose separately. Set `ECOMMERCE_SERVICE_URL=http://host.docker.internal:8084` and `ORGANIZATION_SERVICE_URL=http://host.docker.internal:8085` if orchestration runs in Docker and those services on the host.
 
 ### Single orchestration container
 
@@ -170,6 +171,7 @@ docker run --rm --env-file env/env.docker.dev -p 8500:8500 arivoli-orchestration
 | `AUTH_SERVICE_URL` | Auth origin (no path) | `http://localhost:8082` |
 | `USER_SERVICE_URL` | User origin | `http://localhost:8083` |
 | `ECOMMERCE_SERVICE_URL` | Ecommerce origin | `http://localhost:8084` |
+| `ORGANIZATION_SERVICE_URL` | Organization origin | `http://localhost:8085` |
 | `APP_CORS_ALLOWED_ORIGINS` | CORS | `http://localhost:5173,...` |
 | `APP_SESSION_IDLE_TIMEOUT` | Session idle | `2h` |
 | `APP_SESSION_COOKIE_SECURE` | Cookie Secure flag | `false` (local), `true` (prod) |
@@ -243,6 +245,7 @@ APP_ENV: prod
 AUTH_SERVICE_URL: https://arivoli-auth-service-xxxxx-as.a.run.app
 USER_SERVICE_URL: https://arivoli-user-service-yyyyy-as.a.run.app
 ECOMMERCE_SERVICE_URL: https://arivoli-ecommerce-service-zzzzz-as.a.run.app
+ORGANIZATION_SERVICE_URL: https://arivoli-organization-service-wwwww-as.a.run.app
 APP_CORS_ALLOWED_ORIGINS: https://arivoliacademy.com,https://srirajasupermart.com
 APP_SESSION_IDLE_TIMEOUT: 2h
 APP_SESSION_COOKIE_SECURE: true

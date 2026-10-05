@@ -11,6 +11,8 @@ services:
     base-url: ${USER_SERVICE_URL:http://localhost:8083}
   ecommerce:
     base-url: ${ECOMMERCE_SERVICE_URL:http://localhost:8084}
+  organization:
+    base-url: ${ORGANIZATION_SERVICE_URL:http://localhost:8085}
 
 logging:
   level:

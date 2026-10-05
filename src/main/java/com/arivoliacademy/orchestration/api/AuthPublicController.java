@@ -1,14 +1,19 @@
 package com.arivoliacademy.orchestration.api;
 
 import com.arivoliacademy.maan.core.api.ApiResponse;
+import com.arivoliacademy.maan.core.exception.UnauthorizedException;
 import com.arivoliacademy.maan.web.helper.ApiResponseHelper;
+import com.arivoliacademy.orchestration.application.AccessScopeService;
 import com.arivoliacademy.orchestration.application.AppOrchestrationService;
+import com.arivoliacademy.orchestration.application.AuthorizationSupport;
 import com.arivoliacademy.orchestration.application.SessionCookieService;
 import com.arivoliacademy.orchestration.dto.request.AppLogoutRequest;
 import com.arivoliacademy.orchestration.dto.request.AppSigninRequest;
 import com.arivoliacademy.orchestration.dto.request.AppSignupRequest;
+import com.arivoliacademy.orchestration.dto.request.AppSwitchScopeRequest;
 import com.arivoliacademy.orchestration.dto.response.AppAuthResponse;
 import com.arivoliacademy.orchestration.dto.response.AppMeResponse;
+import com.arivoliacademy.orchestration.dto.response.AppScopeOptionsResponse;
 import com.arivoliacademy.orchestration.dto.response.AppUserResponse;
 import com.arivoliacademy.orchestration.dto.response.AuthActionResponse;
 import com.arivoliacademy.orchestration.dto.response.AuthSessionResponse;
@@ -35,6 +40,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthPublicController {
 
     private final AppOrchestrationService appOrchestrationService;
+    private final AccessScopeService accessScopeService;
+    private final AuthorizationSupport authorizationSupport;
     private final SessionCookieService sessionCookieService;
 
     @PostMapping("/login")
@@ -70,11 +77,36 @@ public class AuthPublicController {
         try {
             AppMeResponse me = appOrchestrationService.me(authorization);
             sessionCookieService.touchSession(request, response);
-            return ApiResponse.success(toSessionResponse(me));
+            return ApiResponse.success(toSessionResponse(authorization, me));
         } catch (RuntimeException ex) {
             // Try refresh-token cookie if access token is no longer valid.
             return refreshSessionFromCookie(request, response);
         }
+    }
+
+    /** Levels the user holds roles in, plus the active level, with display names. */
+    @GetMapping("/scopes")
+    public ApiResponse<AppScopeOptionsResponse> scopes(HttpServletRequest request) {
+        return ApiResponse.success(accessScopeService.listScopes(authorizationSupport.requireAuthorization(request)));
+    }
+
+    /** Moves the session to another level and reissues the session cookie. */
+    @PostMapping("/scope")
+    public ApiResponse<AuthSessionResponse> switchScope(
+            @Valid @RequestBody AppSwitchScopeRequest body,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
+        String authorization = authorizationSupport.requireAuthorization(request);
+        String refreshToken = sessionCookieService.readRefreshToken(request)
+                .orElseThrow(() -> new UnauthorizedException("Session has expired. Sign in again."));
+        AppAuthResponse switched = accessScopeService.switchScope(authorization, refreshToken, body);
+        sessionCookieService.establishSession(response, switched);
+        String switchedAuthorization = sessionCookieService.bearerToken(switched.getAccessToken());
+        return ApiResponse.success(
+                "Access level switched",
+                toSessionResponse(switchedAuthorization, appOrchestrationService.me(switchedAuthorization))
+        );
     }
 
     @PostMapping("/logout")
@@ -104,7 +136,7 @@ public class AuthPublicController {
                         sessionCookieService.establishSession(response, refreshed);
                         String authorization = sessionCookieService.bearerToken(refreshed.getAccessToken());
                         AppMeResponse me = appOrchestrationService.me(authorization);
-                        return ApiResponse.success(toSessionResponse(me));
+                        return ApiResponse.success(toSessionResponse(authorization, me));
                     } catch (RuntimeException ex) {
                         sessionCookieService.clearSession(response);
                         return ApiResponse.success(AuthSessionResponse.unauthenticated());
@@ -123,7 +155,7 @@ public class AuthPublicController {
                 .build();
     }
 
-    private AuthSessionResponse toSessionResponse(AppMeResponse me) {
+    private AuthSessionResponse toSessionResponse(String authorization, AppMeResponse me) {
         AuthUserSummaryResponse user = null;
         AppUserResponse identity = me.getIdentity();
         if (identity != null) {
@@ -132,12 +164,21 @@ public class AuthPublicController {
                     .username(identity.getUsername())
                     .email(identity.getEmail())
                     .displayName(identity.getDisplayName())
+                    .roles(identity.getRoles())
+                    .permissions(identity.getPermissions())
+                    .tenantId(identity.getTenantId())
+                    .organizationId(identity.getOrganizationId())
+                    .organizationIds(identity.getOrganizationIds())
+                    .organizationUnitId(identity.getOrganizationUnitId())
+                    .organizationUnitIds(identity.getOrganizationUnitIds())
+                    .scopeLevel(identity.getScopeLevel())
                     .build();
         }
 
         return AuthSessionResponse.builder()
                 .authenticated(true)
                 .user(user)
+                .scope(accessScopeService.describeActive(authorization, identity))
                 .onboardingRequired(me.isOnboardingRequired())
                 .build();
     }

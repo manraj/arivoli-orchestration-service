@@ -1,21 +1,20 @@
 package com.arivoliacademy.orchestration.client.dto.ecommerce;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 
 public record ProductListItemClientResponse(
         String id,
+        String tenantId,
         String name,
         String slug,
-        String sku,
+        String brand,
+        String categoryId,
         String categoryName,
-        BigDecimal regularPrice,
-        BigDecimal salePrice,
         String status,
-        String stockStatus,
-        Integer stockQuantity,
-        boolean trackInventory,
         String primaryImageUrl,
+        long itemCount,
+        String originStoreId,
+        boolean canEdit,
         Instant updatedDate
 ) {
 }

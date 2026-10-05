@@ -2,6 +2,7 @@ package com.arivoliacademy.orchestration.api;
 
 import com.arivoliacademy.maan.core.api.ApiResponse;
 import com.arivoliacademy.orchestration.client.AuthServiceClient;
+import com.arivoliacademy.orchestration.client.OrganizationServiceClient;
 import com.arivoliacademy.orchestration.client.UserServiceClient;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthTokenClientResponse;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthenticatedUserClientResponse;
@@ -39,6 +40,9 @@ class AppControllerIntegrationTest {
 
     @MockBean
     private UserServiceClient userServiceClient;
+
+    @MockBean
+    private OrganizationServiceClient organizationServiceClient;
 
     @Test
     void meForwardsAuthorizationHeaderToDownstreamClients() throws Exception {

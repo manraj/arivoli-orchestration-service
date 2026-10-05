@@ -24,4 +24,10 @@ public class AppUserResponse {
     private String profileImageUrl;
     private Set<String> roles;
     private Set<String> permissions;
+    private String tenantId;
+    private String organizationId;
+    private Set<String> organizationIds;
+    private String organizationUnitId;
+    private Set<String> organizationUnitIds;
+    private String scopeLevel;
 }

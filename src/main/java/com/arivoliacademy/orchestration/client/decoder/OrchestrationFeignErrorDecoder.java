@@ -262,15 +262,25 @@ public class OrchestrationFeignErrorDecoder implements ErrorDecoder {
 
         );
 
-        if ("Ecommerce service".equals(serviceName)) {
+        if (isRoleOrPermissionDenial(downstreamMessage)) {
 
-            return base + " Admin ecommerce requires ECOMMERCE_PRODUCT_ADMIN_VIEW (and related) permissions. "
-
-                    + "Sign out and sign in again if permissions were recently granted.";
+            return base + " Sign out and sign in again if roles or permissions were recently granted.";
 
         }
 
         return base;
+
+    }
+
+
+
+    private static boolean isRoleOrPermissionDenial(String downstreamMessage) {
+
+        return downstreamMessage != null
+
+                && (downstreamMessage.contains("Required role is missing")
+
+                || downstreamMessage.contains("Required permission is missing"));
 
     }
 
@@ -355,6 +365,12 @@ public class OrchestrationFeignErrorDecoder implements ErrorDecoder {
         if (methodKey.startsWith("EcommerceServiceClient")) {
 
             return "Ecommerce service";
+
+        }
+
+        if (methodKey.startsWith("OrganizationServiceClient")) {
+
+            return "Organization service";
 
         }
 

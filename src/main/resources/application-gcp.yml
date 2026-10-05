@@ -13,6 +13,8 @@ services:
     base-url: ${USER_SERVICE_URL}
   ecommerce:
     base-url: ${ECOMMERCE_SERVICE_URL}
+  organization:
+    base-url: ${ORGANIZATION_SERVICE_URL}
 
 app:
   cors:

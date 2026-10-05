@@ -65,6 +65,12 @@ public class SessionCookieService {
         markPrivateCache(response);
     }
 
+    /** True when this response already sets or clears the session cookie (e.g. new tokens after a scope switch). */
+    public boolean isSessionCookieWritten(HttpServletResponse response) {
+        String prefix = sessionProperties.getCookieName() + "=";
+        return response.getHeaders(HttpHeaders.SET_COOKIE).stream().anyMatch(header -> header.startsWith(prefix));
+    }
+
     public Optional<String> readAccessToken(HttpServletRequest request) {
         return readSessionPayload(request).map(SessionPayload::accessToken).filter(StringUtils::hasText);
     }
