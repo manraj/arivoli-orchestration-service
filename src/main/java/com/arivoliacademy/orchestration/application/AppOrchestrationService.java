@@ -1,12 +1,14 @@
 package com.arivoliacademy.orchestration.application;
 
 import com.arivoliacademy.orchestration.client.UserServiceClient;
+import com.arivoliacademy.orchestration.client.dto.auth.AuthChangePasswordClientRequest;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthLogoutClientRequest;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthTokenClientResponse;
 import com.arivoliacademy.orchestration.client.dto.auth.AuthenticatedUserClientResponse;
 import com.arivoliacademy.orchestration.client.dto.user.CreateUserProfileClientRequest;
 import com.arivoliacademy.orchestration.client.dto.user.UserDetailsClientResponse;
 import com.arivoliacademy.orchestration.client.dto.user.UserProfileClientResponse;
+import com.arivoliacademy.orchestration.dto.request.AppChangePasswordRequest;
 import com.arivoliacademy.orchestration.dto.request.AppCreateProfileRequest;
 import com.arivoliacademy.orchestration.dto.request.AppLogoutRequest;
 import com.arivoliacademy.orchestration.dto.request.AppSetupSuperAdminRequest;
@@ -65,6 +67,20 @@ public class AppOrchestrationService {
 
     public AppAuthResponse signin(AppSigninRequest request) {
         AuthTokenClientResponse token = signInWithAuth(request);
+        return composeAuthResponseWithProfile(token);
+    }
+
+    /** Replaces the password using the current one (a temporary password at first sign-in) and signs the user in. */
+    public AppAuthResponse changePassword(AppChangePasswordRequest request) {
+        AuthTokenClientResponse token;
+        try {
+            token = authClientSupport.requireData(authClientSupport.client().changePassword(
+                    new AuthChangePasswordClientRequest(
+                            request.usernameOrEmail(), request.currentPassword(), request.newPassword())
+            ));
+        } catch (FeignException ex) {
+            throw authClientSupport.mapFeignException(ex);
+        }
         return composeAuthResponseWithProfile(token);
     }
 

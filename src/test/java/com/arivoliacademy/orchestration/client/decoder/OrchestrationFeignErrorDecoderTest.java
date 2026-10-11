@@ -115,6 +115,16 @@ class OrchestrationFeignErrorDecoderTest {
     }
 
     @Test
+    void decodeForbiddenKeepsTheDownstreamErrorCode() throws Exception {
+        ErrorResponse body = ErrorResponse.of(403, "Forbidden", "Set a new password", "PASSWORD_CHANGE_REQUIRED");
+
+        Exception exception = decoder.decode("AuthServiceClient#signin", response(403, body));
+
+        assertThat(((com.arivoliacademy.maan.core.exception.ForbiddenException) exception).getErrorCode())
+                .isEqualTo("PASSWORD_CHANGE_REQUIRED");
+    }
+
+    @Test
     void resolveMessageReturnsDefaultForNullBody() {
         assertThat(OrchestrationFeignErrorDecoder.resolveMessage(null, "fallback"))
                 .isEqualTo("fallback");

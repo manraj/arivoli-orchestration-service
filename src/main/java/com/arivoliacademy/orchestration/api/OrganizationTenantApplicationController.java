@@ -5,6 +5,7 @@ import com.arivoliacademy.maan.core.api.PageResponse;
 import com.arivoliacademy.maan.web.helper.ApiResponseHelper;
 import com.arivoliacademy.orchestration.application.AuthorizationSupport;
 import com.arivoliacademy.orchestration.application.OrganizationClientSupport;
+import com.arivoliacademy.orchestration.application.TenantApplicationGate;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateTenantApplicationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.PatchTenantApplicationStatusClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.TenantApplicationClientResponse;
@@ -28,6 +29,7 @@ public class OrganizationTenantApplicationController {
 
     private final OrganizationClientSupport organizationClientSupport;
     private final AuthorizationSupport authorizationSupport;
+    private final TenantApplicationGate tenantApplicationGate;
 
     @PostMapping
     public ResponseEntity<ApiResponse<TenantApplicationClientResponse>> create(
@@ -35,7 +37,9 @@ public class OrganizationTenantApplicationController {
             @Valid @RequestBody CreateTenantApplicationClientRequest body
     ) {
         String authorization = authorizationSupport.requireAuthorization(request);
-        return ApiResponseHelper.created(organizationClientSupport.createTenantApplication(authorization, body));
+        TenantApplicationClientResponse created = organizationClientSupport.createTenantApplication(authorization, body);
+        tenantApplicationGate.evict(created.getTenantId());
+        return ApiResponseHelper.created(created);
     }
 
     @GetMapping("/{id}")
@@ -65,8 +69,10 @@ public class OrganizationTenantApplicationController {
             @Valid @RequestBody PatchTenantApplicationStatusClientRequest body
     ) {
         String authorization = authorizationSupport.requireAuthorization(request);
-        return ApiResponse.success(organizationClientSupport.patchTenantApplicationStatus(
+        TenantApplicationClientResponse updated = organizationClientSupport.patchTenantApplicationStatus(
                 authorization, id, body
-        ));
+        );
+        tenantApplicationGate.evict(updated.getTenantId());
+        return ApiResponse.success(updated);
     }
 }

@@ -84,12 +84,20 @@ public class AccessScopeService {
         return lookupNames(authorization, List.of(active)).describe(active);
     }
 
+    /** Each scope with display names, in the given order; names stay null when they cannot be resolved. */
+    public List<AppAccessScopeResponse> describeScopes(String authorization, List<ScopeClientResponse> scopes) {
+        List<ScopeKey> keys = scopes.stream().map(ScopeKey::of).toList();
+        Directory directory = lookupNames(authorization, keys);
+        return keys.stream().map(directory::describe).toList();
+    }
+
     /**
      * Fills omitted parent ids from the organization hierarchy and rejects ids that do not belong together; the auth
      * service then checks the user holds a role at or above the level.
      */
     public AppAuthResponse switchScope(String authorization, String refreshToken, AppSwitchScopeRequest request) {
-        ScopeKey requested = resolveHierarchy(authorization, request);
+        ScopeKey requested = resolveHierarchy(authorization,
+                new ScopeKey(request.tenantId(), request.organizationId(), request.organizationUnitId()));
         try {
             AuthTokenClientResponse token = authClientSupport.requireData(authClientSupport.client().switchScope(
                     authorization,
@@ -102,8 +110,20 @@ public class AccessScopeService {
         }
     }
 
-    private ScopeKey resolveHierarchy(String authorization, AppSwitchScopeRequest request) {
-        ScopeKey requested = new ScopeKey(request.tenantId(), request.organizationId(), request.organizationUnitId());
+    /** The place with parent ids filled from the organization hierarchy; mismatched or unknown ids are rejected. */
+    public ScopeClientResponse completeScope(
+            String authorization, String tenantId, String organizationId, String organizationUnitId
+    ) {
+        ScopeKey resolved = resolveHierarchy(authorization, new ScopeKey(tenantId, organizationId, organizationUnitId));
+        return ScopeClientResponse.builder()
+                .level(resolved.level())
+                .tenantId(resolved.tenantId())
+                .organizationId(resolved.organizationId())
+                .organizationUnitId(resolved.organizationUnitId())
+                .build();
+    }
+
+    private ScopeKey resolveHierarchy(String authorization, ScopeKey requested) {
         if (requested.equals(ScopeKey.PLATFORM)) {
             return requested;
         }

@@ -7,6 +7,8 @@ import com.arivoliacademy.orchestration.application.AccessScopeService;
 import com.arivoliacademy.orchestration.application.AppOrchestrationService;
 import com.arivoliacademy.orchestration.application.AuthorizationSupport;
 import com.arivoliacademy.orchestration.application.SessionCookieService;
+import com.arivoliacademy.orchestration.application.TenantApplicationGate;
+import com.arivoliacademy.orchestration.dto.request.AppChangePasswordRequest;
 import com.arivoliacademy.orchestration.dto.request.AppLogoutRequest;
 import com.arivoliacademy.orchestration.dto.request.AppSigninRequest;
 import com.arivoliacademy.orchestration.dto.request.AppSignupRequest;
@@ -43,6 +45,7 @@ public class AuthPublicController {
     private final AccessScopeService accessScopeService;
     private final AuthorizationSupport authorizationSupport;
     private final SessionCookieService sessionCookieService;
+    private final TenantApplicationGate tenantApplicationGate;
 
     @PostMapping("/login")
     public ApiResponse<AuthActionResponse> login(
@@ -52,6 +55,17 @@ public class AuthPublicController {
         AppAuthResponse authResponse = appOrchestrationService.signin(request);
         sessionCookieService.establishSession(response, authResponse);
         return ApiResponse.success("Signed in successfully", toAuthActionResponse(authResponse));
+    }
+
+    /** Retires a temporary password (sign-in answers PASSWORD_CHANGE_REQUIRED) and signs the user in. */
+    @PostMapping("/password/change")
+    public ApiResponse<AuthActionResponse> changePassword(
+            @Valid @RequestBody AppChangePasswordRequest request,
+            HttpServletResponse response
+    ) {
+        AppAuthResponse authResponse = appOrchestrationService.changePassword(request);
+        sessionCookieService.establishSession(response, authResponse);
+        return ApiResponse.success("Password changed successfully", toAuthActionResponse(authResponse));
     }
 
     @PostMapping("/signup")
@@ -175,10 +189,14 @@ public class AuthPublicController {
                     .build();
         }
 
+        String tenantId = identity != null ? identity.getTenantId() : null;
         return AuthSessionResponse.builder()
                 .authenticated(true)
                 .user(user)
                 .scope(accessScopeService.describeActive(authorization, identity))
+                .enabledApplications(StringUtils.hasText(tenantId)
+                        ? tenantApplicationGate.findEnabledApplications(authorization, tenantId).orElse(null)
+                        : null)
                 .onboardingRequired(me.isOnboardingRequired())
                 .build();
     }

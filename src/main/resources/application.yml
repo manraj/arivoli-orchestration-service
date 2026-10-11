@@ -31,6 +31,9 @@ maan:
     jwt:
       issuer: arivoli-academy
       secret: ${JWT_SECRET}
+    permissions:
+      # Access tokens carry roles only; permissions come from auth-service's role → permission map.
+      source-url: ${services.auth.base-url}/api/auth/v1/role-permissions
     public-endpoints:
       - /actuator/health
       - /actuator/info
@@ -40,6 +43,7 @@ maan:
       - /v1/signin
       - /v1/refresh
       - /auth/login
+      - /auth/password/change
       - /auth/signup
       - /auth/session
       - /auth/logout

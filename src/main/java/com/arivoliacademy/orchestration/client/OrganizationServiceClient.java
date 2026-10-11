@@ -127,6 +127,12 @@ public interface OrganizationServiceClient {
             @PathVariable("tenantId") String tenantId
     );
 
+    @GetMapping("/api/organization/v1/tenants/{tenantId}/applications/enabled")
+    ApiResponse<List<String>> listEnabledApplicationCodes(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable("tenantId") String tenantId
+    );
+
     // --- Organizations ---
 
     @PostMapping("/api/organization/v1/organizations")

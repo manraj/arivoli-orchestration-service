@@ -117,6 +117,11 @@ public class OrganizationClientSupport {
         return requireData(organizationServiceClient.listApplicationsByTenant(authorization, tenantId));
     }
 
+    public List<String> listEnabledApplicationCodes(String authorization, String tenantId) {
+        logDebugCall("listEnabledApplicationCodes");
+        return requireData(organizationServiceClient.listEnabledApplicationCodes(authorization, tenantId));
+    }
+
     public OrganizationClientResponse createOrganization(
             String authorization, CreateOrganizationClientRequest request
     ) {

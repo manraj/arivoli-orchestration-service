@@ -140,7 +140,9 @@ public class OrchestrationFeignErrorDecoder implements ErrorDecoder {
 
             case 403 -> new ForbiddenException(
 
-                    formatForbiddenMessage(serviceName, operation, downstreamMessage)
+                    formatForbiddenMessage(serviceName, operation, downstreamMessage),
+
+                    errorCode(downstream, MaanConstants.ERROR_FORBIDDEN)
 
             );
 
