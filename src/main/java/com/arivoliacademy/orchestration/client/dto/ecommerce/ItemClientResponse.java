@@ -16,7 +16,6 @@ public record ItemClientResponse(
         String hsnCode,
         String status,
         String originOrganizationId,
-        String originStoreId,
         boolean canEdit,
         String createdBy,
         Instant createdDate,

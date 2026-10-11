@@ -6,7 +6,6 @@ import java.time.Instant;
 public record StoreClientResponse(
         String storeId,
         String tenantId,
-        String organizationId,
         String slug,
         String displayName,
         String phone,

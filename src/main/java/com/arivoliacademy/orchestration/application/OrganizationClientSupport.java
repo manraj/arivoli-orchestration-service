@@ -3,6 +3,7 @@ package com.arivoliacademy.orchestration.application;
 import com.arivoliacademy.maan.core.api.ApiResponse;
 import com.arivoliacademy.maan.core.api.PageResponse;
 import com.arivoliacademy.orchestration.client.OrganizationServiceClient;
+import com.arivoliacademy.orchestration.client.dto.organization.BusinessDomainClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateLocationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateOrganizationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateOrganizationMemberClientRequest;
@@ -10,6 +11,7 @@ import com.arivoliacademy.orchestration.client.dto.organization.CreateOrganizati
 import com.arivoliacademy.orchestration.client.dto.organization.CreateTenantApplicationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateTenantClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.LocationClientResponse;
+import com.arivoliacademy.orchestration.client.dto.organization.NodeTypeClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.OrganizationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.OrganizationMemberClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.OrganizationUnitClientResponse;
@@ -21,11 +23,13 @@ import com.arivoliacademy.orchestration.client.dto.organization.ScopeDirectoryCl
 import com.arivoliacademy.orchestration.client.dto.organization.ScopeDirectoryLookupClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.TenantApplicationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.TenantClientResponse;
+import com.arivoliacademy.orchestration.client.dto.organization.TenantConfigurationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateLocationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateOrganizationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateOrganizationMemberClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateOrganizationUnitClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateTenantClientRequest;
+import com.arivoliacademy.orchestration.client.dto.organization.UpdateTenantConfigurationClientRequest;
 import com.arivoliacademy.orchestration.config.OrchestrationDebugProperties;
 import com.arivoliacademy.orchestration.exception.DownstreamServiceUnavailableException;
 import feign.FeignException;
@@ -82,6 +86,28 @@ public class OrganizationClientSupport {
     ) {
         logDebugCall("patchTenantStatus");
         return requireData(organizationServiceClient.patchTenantStatus(authorization, id, request));
+    }
+
+    public List<BusinessDomainClientResponse> listBusinessDomains(String authorization) {
+        logDebugCall("listBusinessDomains");
+        return requireData(organizationServiceClient.listBusinessDomains(authorization));
+    }
+
+    public List<NodeTypeClientResponse> listNodeTypes(String authorization) {
+        logDebugCall("listNodeTypes");
+        return requireData(organizationServiceClient.listNodeTypes(authorization));
+    }
+
+    public TenantConfigurationClientResponse getTenantConfiguration(String authorization, String tenantId) {
+        logDebugCall("getTenantConfiguration");
+        return requireData(organizationServiceClient.getTenantConfiguration(authorization, tenantId));
+    }
+
+    public TenantConfigurationClientResponse updateTenantConfiguration(
+            String authorization, String tenantId, UpdateTenantConfigurationClientRequest request
+    ) {
+        logDebugCall("updateTenantConfiguration");
+        return requireData(organizationServiceClient.updateTenantConfiguration(authorization, tenantId, request));
     }
 
     public TenantApplicationClientResponse createTenantApplication(

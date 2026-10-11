@@ -10,7 +10,9 @@ import com.arivoliacademy.orchestration.client.dto.organization.OrganizationClie
 import com.arivoliacademy.orchestration.client.dto.organization.PatchTenantStatusClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.TenantApplicationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.TenantClientResponse;
+import com.arivoliacademy.orchestration.client.dto.organization.TenantConfigurationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateTenantClientRequest;
+import com.arivoliacademy.orchestration.client.dto.organization.UpdateTenantConfigurationClientRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -92,6 +94,25 @@ public class OrganizationTenantController {
     ) {
         String authorization = authorizationSupport.requireAuthorization(request);
         return ApiResponse.success(organizationClientSupport.listApplicationsByTenant(authorization, tenantId));
+    }
+
+    @GetMapping("/{tenantId}/node-types")
+    public ApiResponse<TenantConfigurationClientResponse> getConfiguration(
+            HttpServletRequest request,
+            @PathVariable String tenantId
+    ) {
+        String authorization = authorizationSupport.requireAuthorization(request);
+        return ApiResponse.success(organizationClientSupport.getTenantConfiguration(authorization, tenantId));
+    }
+
+    @PutMapping("/{tenantId}/node-types")
+    public ApiResponse<TenantConfigurationClientResponse> updateConfiguration(
+            HttpServletRequest request,
+            @PathVariable String tenantId,
+            @Valid @RequestBody UpdateTenantConfigurationClientRequest body
+    ) {
+        String authorization = authorizationSupport.requireAuthorization(request);
+        return ApiResponse.success(organizationClientSupport.updateTenantConfiguration(authorization, tenantId, body));
     }
 
     @GetMapping("/{tenantId}/organizations")

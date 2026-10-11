@@ -2,10 +2,10 @@ package com.arivoliacademy.orchestration.client.dto.ecommerce;
 
 import java.math.BigDecimal;
 
+/** {@code storeId} is the organization id (D-10). */
 public record EnableStoreClientRequest(
         String storeId,
         String tenantId,
-        String organizationId,
         String slug,
         String displayName,
         String phone,

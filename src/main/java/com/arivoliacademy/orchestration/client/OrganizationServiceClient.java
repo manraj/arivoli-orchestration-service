@@ -2,6 +2,7 @@ package com.arivoliacademy.orchestration.client;
 
 import com.arivoliacademy.maan.core.api.ApiResponse;
 import com.arivoliacademy.maan.core.api.PageResponse;
+import com.arivoliacademy.orchestration.client.dto.organization.BusinessDomainClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateLocationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateOrganizationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateOrganizationMemberClientRequest;
@@ -9,6 +10,7 @@ import com.arivoliacademy.orchestration.client.dto.organization.CreateOrganizati
 import com.arivoliacademy.orchestration.client.dto.organization.CreateTenantApplicationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.CreateTenantClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.LocationClientResponse;
+import com.arivoliacademy.orchestration.client.dto.organization.NodeTypeClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.OrganizationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.OrganizationMemberClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.OrganizationUnitClientResponse;
@@ -20,11 +22,13 @@ import com.arivoliacademy.orchestration.client.dto.organization.ScopeDirectoryCl
 import com.arivoliacademy.orchestration.client.dto.organization.ScopeDirectoryLookupClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.TenantApplicationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.TenantClientResponse;
+import com.arivoliacademy.orchestration.client.dto.organization.TenantConfigurationClientResponse;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateLocationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateOrganizationClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateOrganizationMemberClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateOrganizationUnitClientRequest;
 import com.arivoliacademy.orchestration.client.dto.organization.UpdateTenantClientRequest;
+import com.arivoliacademy.orchestration.client.dto.organization.UpdateTenantConfigurationClientRequest;
 import com.arivoliacademy.orchestration.config.FeignClientConfiguration;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -89,6 +93,31 @@ public interface OrganizationServiceClient {
             @RequestHeader("Authorization") String authorization,
             @PathVariable("id") String id,
             @RequestBody PatchTenantStatusClientRequest request
+    );
+
+    // --- Business domains and node types (D-10) ---
+
+    @GetMapping("/api/organization/v1/business-domains")
+    ApiResponse<List<BusinessDomainClientResponse>> listBusinessDomains(
+            @RequestHeader("Authorization") String authorization
+    );
+
+    @GetMapping("/api/organization/v1/node-types")
+    ApiResponse<List<NodeTypeClientResponse>> listNodeTypes(
+            @RequestHeader("Authorization") String authorization
+    );
+
+    @GetMapping("/api/organization/v1/tenants/{tenantId}/node-types")
+    ApiResponse<TenantConfigurationClientResponse> getTenantConfiguration(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable("tenantId") String tenantId
+    );
+
+    @PutMapping("/api/organization/v1/tenants/{tenantId}/node-types")
+    ApiResponse<TenantConfigurationClientResponse> updateTenantConfiguration(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable("tenantId") String tenantId,
+            @RequestBody UpdateTenantConfigurationClientRequest request
     );
 
     // --- Tenant applications ---

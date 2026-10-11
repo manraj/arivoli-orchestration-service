@@ -16,7 +16,6 @@ public record ProductClientResponse(
         String primaryImageUrl,
         List<ProductImageClientResponse> galleryImages,
         String originOrganizationId,
-        String originStoreId,
         boolean canEdit,
         String createdBy,
         Instant createdDate,

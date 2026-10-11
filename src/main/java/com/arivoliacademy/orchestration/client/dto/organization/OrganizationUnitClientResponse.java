@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.Map;
 
 @Data
 @Builder
@@ -21,6 +22,8 @@ public class OrganizationUnitClientResponse {
     private String name;
     private String type;
     private String status;
+    private String locationId;
+    private Map<String, Object> attributes;
     private Instant createdDate;
     private Instant updatedDate;
     private Long version;

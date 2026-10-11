@@ -8,6 +8,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -24,5 +26,5 @@ public class UpdateOrganizationClientRequest {
     @NotNull
     private String type;
 
-    private String parentOrganizationId;
+    private Map<String, Object> attributes;
 }

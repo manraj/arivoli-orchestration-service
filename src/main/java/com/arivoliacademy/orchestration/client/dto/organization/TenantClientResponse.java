@@ -20,6 +20,7 @@ public class TenantClientResponse {
     private String status;
     private String timezone;
     private String defaultLocale;
+    private String businessDomainCode;
     private Instant createdDate;
     private Instant updatedDate;
     private Long version;

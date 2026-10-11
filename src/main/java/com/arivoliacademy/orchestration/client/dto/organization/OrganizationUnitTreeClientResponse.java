@@ -22,6 +22,7 @@ public class OrganizationUnitTreeClientResponse {
     private String name;
     private String type;
     private String status;
+    private String locationId;
 
     @Builder.Default
     private List<OrganizationUnitTreeClientResponse> children = new ArrayList<>();

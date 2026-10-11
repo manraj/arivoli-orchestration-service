@@ -13,7 +13,6 @@ public record ProductListItemClientResponse(
         String status,
         String primaryImageUrl,
         long itemCount,
-        String originStoreId,
         boolean canEdit,
         Instant updatedDate
 ) {
